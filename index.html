@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>트래버, 메리 크리스마스!</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      height: 100vh;
+      overflow: hidden;
+      background: linear-gradient(180deg, #0b192c 0%, #16324f 60%, #204969 100%);
+      font-family: 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      color: #fff;
+      position: relative;
+    }
+
+    /* 눈 내리는 배경 */
+    .snow-container {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .snowflake {
+      position: absolute;
+      top: -10px;
+      color: #ffffff;
+      user-select: none;
+      opacity: 0.85;
+      animation: fall linear infinite;
+    }
+
+    @keyframes fall {
+      to {
+        transform: translateY(105vh) rotate(360deg);
+      }
+    }
+
+    /* 메인 카드 */
+    .card {
+      position: relative;
+      z-index: 2;
+      background: rgba(255, 255, 255, 0.1);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 24px;
+      padding: 40px 32px;
+      text-align: center;
+      width: 90%;
+      max-width: 420px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.35);
+    }
+
+    /* 크리스마스 트리 */
+    .tree-icon {
+      font-size: 72px;
+      margin-bottom: 12px;
+      display: inline-block;
+      animation: glow 2s ease-in-out infinite alternate;
+    }
+
+    @keyframes glow {
+      from {
+        filter: drop-shadow(0 0 8px rgba(255, 215, 0, 0.4));
+        transform: scale(1);
+      }
+      to {
+        filter: drop-shadow(0 0 20px rgba(255, 215, 0, 0.9));
+        transform: scale(1.06);
+      }
+    }
+
+    h1 {
+      font-size: 28px;
+      font-weight: 800;
+      color: #ffd700;
+      margin-bottom: 10px;
+      text-shadow: 0 2px 10px rgba(255, 215, 0, 0.3);
+    }
+
+    .subtitle {
+      font-size: 16px;
+      color: #e2e8f0;
+      margin-bottom: 24px;
+      line-height: 1.5;
+    }
+
+    .btn {
+      background: linear-gradient(135deg, #d63031, #e17055);
+      color: #fff;
+      border: none;
+      padding: 12px 26px;
+      font-size: 16px;
+      font-weight: bold;
+      border-radius: 999px;
+      cursor: pointer;
+      box-shadow: 0 6px 15px rgba(214, 48, 49, 0.4);
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+    .btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(214, 48, 49, 0.6);
+    }
+
+    .btn:active {
+      transform: translateY(0);
+    }
+
+    .message-box {
+      margin-top: 22px;
+      padding: 16px;
+      border-radius: 14px;
+      background: rgba(0, 0, 0, 0.25);
+      font-size: 15px;
+      line-height: 1.6;
+      color: #ffeaa7;
+      display: none;
+      animation: fadeIn 0.5s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="snow-container" id="snowContainer"></div>
+
+  <div class="card">
+    <div class="tree-icon">🎄</div>
+    <h1>트래버, 메리 크리스마스!</h1>
+    <p class="subtitle">
+      트래버에게 전하는 따뜻한 연말 인사.<br>
+      하얀 눈처럼 기쁜 일이 가득하길 바랄게!
+    </p>
+    <button class="btn" onclick="showWish()">트래버 선물 메시지 열기 🎁</button>
+    <div class="message-box" id="messageBox"></div>
+  </div>
+
+  <script>
+    // 눈송이 생성
+    const snowContainer = document.getElementById('snowContainer');
+    const snowCount = 50;
+
+    for (let i = 0; i < snowCount; i++) {
+      const flake = document.createElement('div');
+      flake.classList.add('snowflake');
+      flake.textContent = Math.random() > 0.5 ? '❄' : '•';
+      flake.style.left = Math.random() * 100 + 'vw';
+      flake.style.fontSize = (Math.random() * 14 + 8) + 'px';
+      flake.style.animationDuration = (Math.random() * 5 + 5) + 's';
+      flake.style.animationDelay = (Math.random() * 5) + 's';
+      snowContainer.appendChild(flake);
+    }
+
+    // 버튼 클릭 시 트래버에게 전하는 랜덤 메시지 표시
+    const wishes = [
+      "트래버! 올 한 해도 정말 고생 많았어. 행복한 크리스마스 보내!",
+      "트래버, 산타 할아버지가 큰 선물을 준비하고 있을지도 몰라! 메리 크리스마스!",
+      "트래버의 크리스마스가 반짝이는 트리처럼 환하게 빛나길 바랄게!",
+      "트래버, 따뜻하고 웃음 가득한 행복한 하루 보내!"
+    ];
+
+    function showWish() {
+      const box = document.getElementById('messageBox');
+      const randomWish = wishes[Math.floor(Math.random() * wishes.length)];
+      box.textContent = randomWish;
+      box.style.display = 'block';
+    }
+  </script>
+
+</body>
+</html>
+
