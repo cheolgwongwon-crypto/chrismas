@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <title>오목 게임</title>
+  <style>
+    body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      margin: 0;
+      background-color: #f4f1ea;
+      font-family: 'Malgun Gothic', sans-serif;
+    }
+    h1 {
+      margin-bottom: 10px;
+      color: #333;
+    }
+    #status {
+      font-size: 1.2rem;
+      font-weight: bold;
+      margin-bottom: 15px;
+      color: #444;
+    }
+    canvas {
+      background-color: #dcb35c;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    .controls {
+      margin-top: 15px;
+      display: flex;
+      gap: 10px;
+    }
+    button {
+      padding: 10px 20px;
+      font-size: 1rem;
+      font-weight: bold;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      background-color: #5c4033;
+      color: white;
+      transition: background-color 0.2s;
+    }
+    button:hover {
+      background-color: #7b5847;
+    }
+    button:disabled {
+      background-color: #aaa;
+      cursor: not-allowed;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>오목 게임</h1>
+  <div id="status">현재 차례: 흑돌 (●)</div>
+  <canvas id="board" width="540" height="540"></canvas>
+  <div class="controls">
+    <button id="undoBtn">무르기</button>
+    <button id="resetBtn">다시 하기</button>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('board');
+    const ctx = canvas.getContext('2d');
+    const statusText = document.getElementById('status');
+    const undoBtn = document.getElementById('undoBtn');
+    const resetBtn = document.getElementById('resetBtn');
+
+    const SIZE = 15; // 15x15 바둑판
+    const PADDING = 30;
+    const CELL_SIZE = (canvas.width - PADDING * 2) / (SIZE - 1);
+
+    let board = [];
+    let currentPlayer = 1; // 1: 흑돌, 2: 백돌
+    let gameOver = false;
+    let history = []; // 무르기용 기록
+
+    function initGame() {
+      board = Array.from({ length: SIZE }, () => Array(SIZE).fill(0));
+      currentPlayer = 1;
+      gameOver = false;
+      history = [];
+      updateStatus();
+      drawBoard();
+    }
+
+    function updateStatus() {
+      if (gameOver) return;
+      statusText.textContent = currentPlayer === 1 ? '현재 차례: 흑돌 (●)' : '현재 차례: 백돌 (○)';
+      undoBtn.disabled = history.length === 0;
+    }
+
+    function drawBoard() {
+      // 배경 채우기
+      ctx.fillStyle = '#dcb35c';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // 격자 그리기
+      ctx.strokeStyle = '#333';
+      ctx.lineWidth = 1;
+      for (let i = 0; i < SIZE; i++) {
+        const pos = PADDING + i * CELL_SIZE;
+        // 가로선
+        ctx.beginPath();
+        ctx.moveTo(PADDING, pos);
+        ctx.lineTo(canvas.width - PADDING, pos);
+        ctx.stroke();
+
+        // 세로선
+        ctx.beginPath();
+        ctx.moveTo(pos, PADDING);
+        ctx.lineTo(pos, canvas.height - PADDING);
+        ctx.stroke();
+      }
+
+      // 화점(별점) 그리기
+      const stars = [3, 7, 11];
+      ctx.fillStyle = '#333';
+      for (const r of stars) {
+        for (const c of stars) {
+          ctx.beginPath();
+          ctx.arc(PADDING + c * CELL_SIZE, PADDING + r * CELL_SIZE, 3.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // 돌 그리기
+      for (let r = 0; r < SIZE; r++) {
+        for (let c = 0; c < SIZE; c++) {
+          if (board[r][c] !== 0) {
+            drawStone(r, c, board[r][c]);
+          }
+        }
+      }
+
+      // 마지막에 둔 돌 표시
+      if (history.length > 0) {
+        const last = history[history.length - 1];
+        const x = PADDING + last.c * CELL_SIZE;
+        const y = PADDING + last.r * CELL_SIZE;
+        ctx.fillStyle = 'red';
+        ctx.beginPath();
+        ctx.arc(x, y, 4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    function drawStone(r, c, player) {
+      const x = PADDING + c * CELL_SIZE;
+      const y = PADDING + r * CELL_SIZE;
+      const radius = CELL_SIZE * 0.43;
+
+      ctx.beginPath();
+      ctx.arc(x, y, radius, 0, Math.PI * 2);
+
+      // 입체감 있는 그라데이션 효과
+      const grad = ctx.createRadialGradient(x - radius * 0.3, y - radius * 0.3, radius * 0.1, x, y, radius);
+      if (player === 1) {
+        grad.addColorStop(0, '#555');
+        grad.addColorStop(1, '#000');
+      } else {
+        grad.addColorStop(0, '#fff');
+        grad.addColorStop(1, '#ccc');
+      }
+      ctx.fillStyle = grad;
+      ctx.fill();
+      ctx.strokeStyle = player === 1 ? '#000' : '#999';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
+
+    function checkWin(r, c, player) {
+      const directions = [
+        [0, 1],  // 가로
+        [1, 0],  // 세로
+        [1, 1],  // 대각선 ↘
+        [1, -1]  // 대각선 ↙
+      ];
+
+      for (const [dr, dc] of directions) {
+        let count = 1;
+
+        // 정방향 확인
+        let nr = r + dr;
+        let nc = c + dc;
+        while (nr >= 0 && nr < SIZE && nc >= 0 && nc < SIZE && board[nr][nc] === player) {
+          count++;
+          nr += dr;
+          nc += dc;
+        }
+
+        // 역방향 확인
+        nr = r - dr;
+        nc = c - dc;
+        while (nr >= 0 && nr < SIZE && nc >= 0 && nc < SIZE && board[nr][nc] === player) {
+          count++;
+          nr -= dr;
+          nc -= dc;
+        }
+
+        if (count >= 5) return true;
+      }
+      return false;
+    }
+
+    canvas.addEventListener('click', (e) => {
+      if (gameOver) return;
+
+      const rect = canvas.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+
+      const c = Math.round((x - PADDING) / CELL_SIZE);
+      const r = Math.round((y - PADDING) / CELL_SIZE);
+
+      if (r < 0 || r >= SIZE || c < 0 || c >= SIZE) return;
+      if (board[r][c] !== 0) return;
+
+      board[r][c] = currentPlayer;
+      history.push({ r, c, player: currentPlayer });
+      drawBoard();
+
+      if (checkWin(r, c, currentPlayer)) {
+        gameOver = true;
+        statusText.textContent = currentPlayer === 1 ? '🎉 흑돌 승리! 🎉' : '🎉 백돌 승리! 🎉';
+        undoBtn.disabled = true;
+        return;
+      }
+
+      currentPlayer = currentPlayer === 1 ? 2 : 1;
+      updateStatus();
+    });
+
+    undoBtn.addEventListener('click', () => {
+      if (history.length === 0 || gameOver) return;
+      const last = history.pop();
+      board[last.r][last.c] = 0;
+      currentPlayer = last.player;
+      drawBoard();
+      updateStatus();
+    });
+
+    resetBtn.addEventListener('click', initGame);
+
+    initGame();
+  </script>
+</body>
+</html>
